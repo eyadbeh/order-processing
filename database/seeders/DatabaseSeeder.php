@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use App\Models\Product;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -17,9 +19,36 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'demo@example.com'],
+            [
+                'name' => 'Demo Customer',
+                'password' => Hash::make('password'),
+            ]
+        );
+
+        Product::firstOrCreate(
+            ['name' => 'Demo Laptop'],
+            [
+                'price' => 1000,
+                'stock' => 10,
+            ]
+        );
+
+        Product::firstOrCreate(
+            ['name' => 'Demo Mouse'],
+            [
+                'price' => 25,
+                'stock' => 100,
+            ]
+        );
+
+        Product::firstOrCreate(
+            ['name' => 'Demo Keyboard'],
+            [
+                'price' => 75,
+                'stock' => 50,
+            ]
+        );
     }
 }
