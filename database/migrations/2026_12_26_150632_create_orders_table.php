@@ -13,6 +13,27 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
+
+            $table->foreignId('user_id')
+                ->constrained()
+                ->cascadeOnDelete();
+
+            $table->foreignId('product_id')
+                ->constrained()
+                ->restrictOnDelete();
+
+            $table->unsignedInteger('quantity');
+
+            $table->decimal('subtotal', 10, 2);
+
+            $table->string('discount_code')->nullable();
+
+            $table->decimal('discount_amount', 10, 2)->default(0);
+
+            $table->decimal('total', 10, 2);
+
+            $table->string('status')->default('placed');
+
             $table->timestamps();
         });
     }
