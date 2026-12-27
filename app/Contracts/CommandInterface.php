@@ -8,5 +8,5 @@ interface CommandInterface
 
     public function undo(): void;
 
-    public function histroyPayload(): array;
+    public function historyPayload(): array;
 }

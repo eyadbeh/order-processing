@@ -13,9 +13,10 @@ class AuthenticationHandler extends AbstractHandler
 
         if (!$userId || !User::whereKey($userId)->exists()) 
         {
-            throw new ValidationRejectedException('
-            AuthenticationHandler',
-            'User is not authenticated.');
+            throw new ValidationRejectedException(
+                'AuthenticationHandler',
+                'User is not authenticated.'
+            );
         }
     }
 }

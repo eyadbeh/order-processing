@@ -28,7 +28,7 @@ class PlaceOrderCommand implements CommandInterface
 
             if($product->stock < $this->quantity)
                 {
-                    throw new RunTimeException('Insufficient stock for order.');
+                    throw new RuntimeException('Insufficient stock for order.');
                 }
 
             $subtotal = $product->price * $this->quantity;
@@ -81,7 +81,7 @@ class PlaceOrderCommand implements CommandInterface
         });
     }
 
-    public function histroyPayload(): array
+    public function historyPayload(): array
     {
         return [
             'user_id' => $this->userId,
