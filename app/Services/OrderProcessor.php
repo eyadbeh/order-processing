@@ -41,7 +41,8 @@ class OrderProcessor
                 : null;
 
             CommandLog::create([
-                'user_id' => $userId ?: null,
+                // An unknown user id would break the foreign key and hide the real rejection
+                'user_id' => $handler === 'AuthenticationHandler' ? null : $userId,
                 'action' => $context['action'],
                 'command_type' => $commandType,
                 'status' => 'rejected',

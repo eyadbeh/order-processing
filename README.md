@@ -1,58 +1,57 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Order Processing
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A small Laravel API that practises two design patterns on one problem: placing, cancelling and discounting orders, with undo.
 
-## About Laravel
+- **Command:** each action is an object that can run, undo itself and describe itself for the history table.
+- **Chain of Responsibility:** each request passes through a chain of checks, and the first failing check stops it.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Request flow
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```mermaid
+flowchart LR
+    A[OrderController] --> B[OrderProcessor]
+    B --> C[Validation chain]
+    C -->|rejected| L[(command_logs)]
+    C -->|passed| D[CommandInvoker]
+    D --> E[Command]
+    E --> O[(orders, products)]
+    D --> H[(command_histories)]
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+The chain runs in this order: authentication, stock, payment, fraud, order ownership. A rejected response names the handler that stopped the request.
 
-## Contributing
+`CommandInvoker` runs the command and saves its history in one transaction. Undo reads the latest history row, rebuilds the command from its saved payload and reverses it. Commands lock the order and product rows they change.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Endpoints
 
-## Code of Conduct
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/orders` | Place an order |
+| GET | `/api/orders/{id}` | Show one of your orders |
+| POST | `/api/orders/{id}/cancel` | Cancel it and return the stock |
+| POST | `/api/orders/{id}/discount` | Apply the `SAVE10` code |
+| POST | `/api/commands/undo` | Undo your latest command |
+| GET | `/api/command-logs` | Your latest 100 log entries |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Run it locally
 
-## Security Vulnerabilities
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+curl -X POST http://localhost:8000/api/orders \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "X-Demo-User-ID: 1" \
+  -d '{"product_id": 1, "quantity": 2, "payment_valid": true}'
+```
 
-## License
+Run the tests with `php artisan test`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Limits
+
+This is a pattern exercise, not a finished shop. The `X-Demo-User-ID` header stands in for a real login, and `payment_valid` and `risk_score` come from the request instead of a payment or fraud service.
